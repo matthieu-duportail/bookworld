@@ -88,7 +88,6 @@ Le pipeline extrait les 4 sources, nettoie et agrège les données, puis génèr
     - `sales_by_country`
     - `sales_by_product_category_month`
     - `sales_by_book`
-    - `sales_by_customer`
 
 
 
@@ -110,7 +109,6 @@ L'API est alors disponible sur `http://127.0.0.1:5000`.
 | `/sales-by-country` | GET | Oui | Ventes agrégées par pays (JSON) |
 | `/sales-by-product-category-month` | GET | Oui | Ventes agrégées par catégorie (cf. fiche produit) et par mois (JSON) |
 | `/sales-by-book` | GET | Oui | Ventes agrégées par livre selon son titre (JSON) |
-| `/sales-by-customer` | GET | Oui | Ventes agrégées par acheteur (pseudonymisé) (JSON) |
 
 ### Authentification de l'API
 

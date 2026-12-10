@@ -68,14 +68,6 @@ def sales_by_book():
 
 	return jsonify(df.to_dict(orient="records"))
 
-@app.route("/sales-by-customer",methods=["GET"])
-def sales_by_customer():
-	conn = sqlite3.connect(bw_final_db)
-	df = pd.read_sql("select * from sales_by_customer", conn)
-	conn.close()
-
-	return jsonify(df.to_dict(orient="records"))
-
 
 if __name__ == "__main__":
 	app.run(debug= True)	# True sur GitHub, passer en False en production (lorsqu'API sur serveur)

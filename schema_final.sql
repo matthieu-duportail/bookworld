@@ -16,7 +16,6 @@ DROP TABLE IF EXISTS "sales_by_channel";
 DROP TABLE IF EXISTS "sales_by_country";
 DROP TABLE IF EXISTS "sales_by_product_category_month";
 DROP TABLE IF EXISTS "sales_by_book";
-DROP TABLE IF EXISTS "sales_by_customer";
 
 DROP TABLE IF EXISTS "countries";
 DROP TABLE IF EXISTS "channels";
@@ -88,7 +87,6 @@ CREATE TABLE "sales" (
 	"quantity" INTEGER NOT NULL,
 	"discount_rate" REAL NOT NULL,
 	"book_name" TEXT NOT NULL,
-	"customer_id" TEXT NOT NULL,
 	PRIMARY KEY("order_id"),
 	FOREIGN KEY ("country_code") REFERENCES "countries"("country_code")
 	ON UPDATE NO ACTION ON DELETE NO ACTION,
@@ -107,7 +105,6 @@ CREATE TABLE "sales" (
 CREATE TABLE "sales_by_month" (
 	"order_month" TEXT NOT NULL,
 	"total_orders" INTEGER NOT NULL,
-	"total_customers" INTEGER NOT NULL,
 	"total_quantity_sold" INTEGER NOT NULL,
 	"revenue_gbp" REAL NOT NULL,
 	"revenue_eur" REAL NOT NULL,
@@ -152,12 +149,3 @@ CREATE TABLE "sales_by_book" (
 	PRIMARY KEY("book_name")
 );
 
-CREATE TABLE "sales_by_customer" (
-	"customer_id" TEXT NOT NULL,
-	"total_orders" INTEGER NOT NULL,
-	"total_quantity_sold" INTEGER NOT NULL,
-	"revenue_eur" REAL NOT NULL,
-	"discount_eur" REAL NOT NULL,
-	"average_order_value_eur" REAL NOT NULL,
-	PRIMARY KEY("customer_id")
-);

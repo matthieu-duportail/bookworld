@@ -166,6 +166,8 @@ def scraper_books(url_bw):
 
     return df_wsc_page, df_wsc_details
 
+
+
 ############# requête API taux de change ##########################
 def api_exchrate(df_csv):
     date_min = df_csv["order_date"].min()
@@ -203,8 +205,6 @@ def build_clean (df_csv, df_db_chan, df_db_coun, df_db_cate,df_wsc_page, df_wsc_
     ## CSV ##
     df_csv_clean = df_csv.copy()
     df_csv_clean["order_date"] = pd.to_datetime(df_csv_clean["order_date"])
-    df_csv_clean["customer_id"] = (df_csv_clean.groupby(["customer_first_name", "customer_last_name"]).ngroup() + 1)
-    df_csv_clean["customer_id"] = "CLIENT_" + df_csv_clean["customer_id"].astype(str)
     df_csv_clean = df_csv_clean.drop(columns=["customer_first_name", "customer_last_name"], errors="ignore")              # suppression des colonnes comportant des données personnelles
 
     ## DB ##
@@ -251,7 +251,7 @@ def build_clean (df_csv, df_db_chan, df_db_coun, df_db_cate,df_wsc_page, df_wsc_
     return df_csv_clean, df_db_chan_clean, df_db_coun_clean, df_db_cate_clean, df_wsc_clean, df_api_exchrate_clean
 
 
-
+############# enrichissement #############
 def build_enrich (df_csv_clean, df_db_chan_clean, df_db_coun_clean, df_wsc_clean, df_api_exchrate_clean) :
     df_temp_merged = df_csv_clean.merge(df_db_chan_clean,on="channel_code",how="left")
     df_temp_merged = df_temp_merged.merge(df_db_coun_clean,on="country_code",how="left")
@@ -280,13 +280,12 @@ def build_enrich (df_csv_clean, df_db_chan_clean, df_db_coun_clean, df_wsc_clean
     return df_enriched, df_db_coun_vat
 
 
-
+############# agrégation #############
 def build_agr (df_enriched):
     df_aggregated = df_enriched.copy()
     df_aggregated["order_month"] = df_aggregated["order_date"].dt.to_period("M")
     sales_by_month = df_aggregated.groupby("order_month").agg(
         total_orders=("order_id", "nunique"),
-        total_customers=("customer_id", "nunique"),
         total_quantity_sold=("quantity", "sum"),
         revenue_gbp=("revenue_gbp", "sum"),
         revenue_eur=("revenue_eur", "sum"),
@@ -319,19 +318,12 @@ def build_agr (df_enriched):
         revenue_eur=("revenue_eur", "sum")
                 ).reset_index().sort_values(by="revenue_eur", ascending=False)
 
-    sales_by_customer = df_aggregated.groupby("customer_id").agg(
-        total_orders=("order_id", "nunique"),
-        total_quantity_sold=("quantity", "sum"),
-        revenue_eur=("revenue_eur", "sum"),
-        discount_eur=("discount_eur", "sum")
-                ).reset_index()
-    sales_by_customer["average_order_value_eur"] = (sales_by_customer["revenue_eur"] / sales_by_customer["total_orders"]).round(2)
-    sales_by_customer = sales_by_customer.sort_values(by="revenue_eur", ascending=False)
-
-    return sales_by_month, sales_by_channel, sales_by_country, sales_by_product_category_month, sales_by_book, sales_by_customer
+    return sales_by_month, sales_by_channel, sales_by_country, sales_by_product_category_month, sales_by_book
 
 
-def create_final_db (final_db, df_csv_clean, df_wsc_clean, df_db_chan_clean, df_db_coun_clean, df_api_exchrate_clean, df_db_coun_vat, sales_by_month, sales_by_country, sales_by_product_category_month, sales_by_channel, sales_by_book, sales_by_customer):
+
+############# création de la base db finale #############
+def create_final_db (final_db, df_csv_clean, df_wsc_clean, df_db_chan_clean, df_db_coun_clean, df_api_exchrate_clean, df_db_coun_vat, sales_by_month, sales_by_country, sales_by_product_category_month, sales_by_channel, sales_by_book):
     
     ## suppression de la base existante si elle existe ##
     if os.path.exists(final_db):
@@ -368,7 +360,6 @@ def create_final_db (final_db, df_csv_clean, df_wsc_clean, df_db_chan_clean, df_
             sales_by_country.to_sql("sales_by_country", conn, if_exists="append", index=False)
             sales_by_product_category_month.to_sql("sales_by_product_category_month", conn, if_exists="append", index=False)
             sales_by_book.to_sql("sales_by_book", conn, if_exists="append", index=False)
-            sales_by_customer.to_sql("sales_by_customer", conn, if_exists="append", index=False)
 
             # table des taux réduits
             df_db_coun_vat.to_sql("vat_tax_reduced", conn, if_exists="append", index=False)
@@ -417,10 +408,10 @@ if __name__ == "__main__":
     df_enriched, df_db_coun_vat = build_enrich (df_csv_clean, df_db_chan_clean, df_db_coun_clean, df_wsc_clean, df_api_exchrate_clean)
     print("enrichment completed")
 
-    sales_by_month, sales_by_channel, sales_by_country, sales_by_product_category_month, sales_by_book, sales_by_customer = build_agr (df_enriched)
+    sales_by_month, sales_by_channel, sales_by_country, sales_by_product_category_month, sales_by_book = build_agr (df_enriched)
     print("aggregation completed")
 
-    create_final_db (final_db, df_csv_clean, df_wsc_clean, df_db_chan_clean, df_db_coun_clean, df_api_exchrate_clean, df_db_coun_vat, sales_by_month, sales_by_country, sales_by_product_category_month, sales_by_channel, sales_by_book, sales_by_customer)
+    create_final_db (final_db, df_csv_clean, df_wsc_clean, df_db_chan_clean, df_db_coun_clean, df_api_exchrate_clean, df_db_coun_vat, sales_by_month, sales_by_country, sales_by_product_category_month, sales_by_channel, sales_by_book)
     print("database creation completed")
 
     print("pipeline completed successfully")
