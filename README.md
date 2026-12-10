@@ -29,16 +29,16 @@ L'objectif du projet est de construire un pipeline de données permettant de :
 
 ## Prérequis
 1. Python 3.14.6
-2. Deux fichiers à fournir, non versionnés dans le dépôt, à placer dans `sources/` :
+2. Deux fichiers à fournir, non versionnés dans le dépôt, à placer dans `raw_data/` :
 
 ```bookworld/
-    └─── sources/
+    └─── raw_data/
             ├── base_de_donnees_bookworld.csv           <-- ventes brutes
             └── bookworld_reference.db                  <-- référentiels métier (SQLite)
 ```
 
 Les fichiers sont téléchargeables sur la page Notion du cours :
-[CSV](https://app.notion.com/p/Bases-de-donn-es-ab60dbf5c2398279b16381f3105db66c?source=copy_link#bf10dbf5c2398248a8b3011dcc1caf62) |
+[CSV](https://app.notion.com/p/Bases-de-donn-es-ab60dbf5c2398279b16381f3105db66c?source=copy_link#bf10dbf5c2398248a8b3011dcc1caf62)
 [Base SQLite](https://app.notion.com/p/Bases-de-donn-es-ab60dbf5c2398279b16381f3105db66c?source=copy_link#8040dbf5c2398285a1b881114ebfd252)
 
 
@@ -47,7 +47,7 @@ Les fichiers sont téléchargeables sur la page Notion du cours :
 1. Cloner le dépôt :
 
 ```bash
-git clone https://github.com/tungstene-data/bookworld.git
+git clone https://github.com/matthieu-duportail/bookworld.git
 cd bookworld
 ```
 
@@ -55,7 +55,7 @@ cd bookworld
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate
+source .\.venv\Scripts\Activate.ps1
 ```
 
 
@@ -73,12 +73,27 @@ Depuis le dossier du projet :
 python pipeline.py
 ```
 
-Le pipeline extrait les 4 sources, nettoie et agrège les données, puis génère la base finale `data/bookworld_final.db` contenant la table `sales_by_country`.
+Le pipeline extrait les 4 sources, nettoie et agrège les données, puis génère la base finale `processed_data/bookworld_final.db` contenant :
+- les tables dimensionnelles :
+    - `countries`
+    - `channels`
+    - `books`
+    - `exchange_rate`
+    - `vat_tax_reduced`
+- la table factuelle :
+    - `sales`
+- les tables d'agrégations :
+    - `sales_by_month`
+    - `sales_by_channel`
+    - `sales_by_country`
+    - `sales_by_product_category_month`
+    - `sales_by_book`
+    - `sales_by_customer`
 
 
 
 ## Lancer l'API
-La base `data/bookworld_final.db` doit exister (voir *Exécuter le pipeline*).
+La base `processed_data/bookworld_final.db` doit exister (voir *Exécuter le pipeline*).
 Depuis le dossier du projet, avec l'environnement virtuel activé :
 
 ```bash
@@ -90,7 +105,12 @@ L'API est alors disponible sur `http://127.0.0.1:5000`.
 | Endpoint | Méthode | Token requis | Réponse |
 | :--- | :---: | :---: | :--- |
 | `/health` | GET | Non | `{"status": "ok"}` |
+| `/sales-by-month` | GET | Oui | Ventes agrégées par mois (JSON) |
+| `/sales-by-channel` | GET | Oui | Ventes agrégées par canaux de distribution (JSON) |
 | `/sales-by-country` | GET | Oui | Ventes agrégées par pays (JSON) |
+| `/sales-by-product-category-month` | GET | Oui | Ventes agrégées par catégorie (cf. fiche produit) et par mois (JSON) |
+| `/sales-by-book` | GET | Oui | Ventes agrégées par livre selon son titre (JSON) |
+| `/sales-by-customer` | GET | Oui | Ventes agrégées par acheteur (pseudonymisé) (JSON) |
 
 ### Authentification de l'API
 
@@ -103,7 +123,7 @@ Sans token (ou avec un mauvais token), l'API répond **401 Unauthorized**.
 
 ```bash
 # Sans token : 401
-curl http://127.0.0.1:5000/sales-by-country
+curl http://127.0.0.1:5000/sales-by-channel
 
 # Avec token : 200, ventes par pays
 curl -H "x-token: motdepasse" http://127.0.0.1:5000/sales-by-country
@@ -128,13 +148,14 @@ Aucun token ni aucune clé n'est stocké dans le dépôt.
 | :--- | :--- |
 | `BookWorld_main.ipynb` | Notebook de développement et d'exploration du pipeline |
 | `pipeline.py` | Script du pipeline : extraction, nettoyage, agrégation, création de la base finale |
-| `api.py` | API REST Flask exposant les ventes par pays |
+| `api.py` | API REST Flask exposant les indicateurs de ventes |
 | `queries.sql` | Requêtes SQL d'extraction depuis la base de référence |
-| `schema_final.sql` | Structure de la base finale (table `sales_by_country`) |
+| `schema_final.sql` | Structure et relations de la base de données finale (`bookworld_final_db`) |
 | `requirements.txt` | Dépendances Python |
-| `data/` | Base finale produite par le pipeline |
+| `processed_data/` | Base finale produite par le pipeline |
+| `raw_data/` | Fichiers sources à fournir (CSV et base SQLite) |
 | `docs/` | Schémas et visuels |
-| `sources/` | Fichiers sources à fournir (CSV et base SQLite) |
+
 
 
 ## Documentation
@@ -143,4 +164,4 @@ Le détail des choix (sources, nettoyage, agrégation, RGPD, API, limites) est p
 
 
 ## Gestion des versions
-3.1.0
+6.2.0
