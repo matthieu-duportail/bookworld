@@ -9,7 +9,7 @@ from flask import Flask, jsonify, request, abort
 
 app = Flask(__name__)
 
-bw_final_db = os.path.join("data", "bookworld_final.db")
+bw_final_db = os.path.join("processed_data", "bookworld_final.db")
 token = "motdepasse"
 
 # endpoint contrôle par mot de passe
