@@ -7,7 +7,7 @@
 - 📦 [Prérequis](#prérequis)
 - 🚀 [Installation](#installation)
 - 🛠️ [Exécuter le pipeline](#exécuter-le-pipeline)
-- 🧮 [Lancer API](#lancer-lapi)
+- 🧮 [Lancer l'API](#lancer-lapi)
 - 🔐 [Authentification GitHub](#authentification-github)
 - 📁 [Fichiers du projet](#fichiers-du-projet)
 - 📚 [Documentation](#documentation)
@@ -22,7 +22,7 @@ L'objectif du projet est de construire un pipeline de données permettant de :
 
 - collecter les données depuis ces différentes sources ;
 - produire un jeu de données final propre et cohérent des ventes par pays ;
-- créer une base SQL finale exploitable (sans données personnelles, conformément au RGPD) ;
+- créer une base SQL finale exploitable, après suppression des données personnelles directement identifiantes ;
 - exposer via une API un indicateur métier simple : les ventes agrégées par pays.
 
 
@@ -51,13 +51,28 @@ git clone https://github.com/matthieu-duportail/bookworld.git
 cd bookworld
 ```
 
-2. (Optionnel) Créer et activer un environnement virtuel :
+2. Créer et activer un environnement virtuel :
 
+Création d'un environnement virtuel dans le répertoire courant :
 ```bash
 python -m venv .venv
-source .\.venv\Scripts\Activate.ps1
 ```
 
+Activation sous Windows (PowerShell), deux possibilités
+Option A - le dossier .venv est dans le dossier parent :
+```bash
+..\.venv\Scripts\Activate.ps1
+```
+Option B - le dossier .venv est dans le répertoire courant :
+```bash
+.venv\Scripts\Activate.ps1
+```
+
+Activation sous Mac / Linux
+Si le dossier se trouve dans le répertoire courant :
+```bash
+source .venv/bin/activate
+```
 
 3. Installer les dépendances :
 
@@ -93,8 +108,14 @@ Le pipeline extrait les 4 sources, nettoie et agrège les données, puis génèr
 
 ## Lancer l'API
 La base `processed_data/bookworld_final.db` doit exister (voir *Exécuter le pipeline*).
-Depuis le dossier du projet, avec l'environnement virtuel activé :
 
+Créer un fichier `.env`à la racine du projet, au même niveau que `api.py`:
+```bash
+bookworld_api_token=votre_token_personnel
+```
+Ce fichier n'est pas versionné sur GitHub. Chaque utilisateur définit son propre token.
+
+Puis lancer depuis le dossier du projet, avec l'environnement virtuel activé :
 ```bash
 python api.py
 ```
@@ -105,27 +126,28 @@ L'API est alors disponible sur `http://127.0.0.1:5000`.
 | :--- | :---: | :---: | :--- |
 | `/health` | GET | Non | `{"status": "ok"}` |
 | `/sales-by-month` | GET | Oui | Ventes agrégées par mois (JSON) |
-| `/sales-by-channel` | GET | Oui | Ventes agrégées par canaux de distribution (JSON) |
+| `/sales-by-channel` | GET | Oui | Ventes agrégées par canal de distribution (JSON) |
 | `/sales-by-country` | GET | Oui | Ventes agrégées par pays (JSON) |
 | `/sales-by-product-category-month` | GET | Oui | Ventes agrégées par catégorie (cf. fiche produit) et par mois (JSON) |
 | `/sales-by-book` | GET | Oui | Ventes agrégées par livre selon son titre (JSON) |
 
 ### Authentification de l'API
 
-Le token se place dans l'en-tête HTTP   `x-token`.
-Une valeur à but de démonstration :     `motdepasse`.
-
+Le token est transmis dans l'en-tête HTTP   `x-token`.
+Le token est défini dans le fichier .env, sous la variable `bookworld_api_token`. Sa valeur est librement définie par l'utilisateur lors de la configuration de l'API.*
 Sans token (ou avec un mauvais token), l'API répond **401 Unauthorized**.
+
 
 ### Exemples d'appel
 
 ```bash
-# Sans token : 401
+# Sans token : 401, ventes par canaux
 curl http://127.0.0.1:5000/sales-by-channel
 
 # Avec token : 200, ventes par pays
-curl -H "x-token: motdepasse" http://127.0.0.1:5000/sales-by-country
+curl -H "x-token: votre_token_personnel" http://127.0.0.1:5000/sales-by-country
 ```
+Le token utilisé dans l'en-tête x-token doit correspondre à la valeur définie dans `bookworld_api_token` dans le fichier .env.
 
 
 ## Authentification GitHub
@@ -153,6 +175,7 @@ Aucun token ni aucune clé n'est stocké dans le dépôt.
 | `processed_data/` | Base finale produite par le pipeline |
 | `raw_data/` | Fichiers sources à fournir (CSV et base SQLite) |
 | `docs/` | Schémas et visuels |
+| `.env` | Contient le token d'authentification de l'API (bookworld_api_token). Fichier local, exclu du dépôt Git via .gitignore. |
 
 
 
